@@ -62,19 +62,11 @@ class WorkProfileManager(private val context: Context) {
         } catch (e: Exception) {
             userManager.userProfiles.filter { it != mine }
         }
-        return candidates.firstOrNull { handle ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                try {
-                    userManager.isManagedProfile(handle.identifier)
-                } catch (e: Exception) {
-                    true
-                }
-            } else {
-                // Pre-Android 11 there is no public isManagedProfile();
-                // a second profile visible to a normal app is the managed one.
-                true
-            }
-        } ?: candidates.firstOrNull()
+        // There is no public UserManager.isManagedProfile(userId) in the
+        // SDK 34 stub (only the no-arg current-user check), and
+        // UserHandle.getIdentifier() is hidden. A second profile visible
+        // to a normal app through LauncherApps is the managed profile.
+        return candidates.firstOrNull()
     }
 
     fun state(): WorkProfileState {
@@ -93,7 +85,11 @@ class WorkProfileManager(private val context: Context) {
         } ?: false
         return WorkProfileState(
             profileExists = handle != null || isProfileOwnerHere(),
-            profileUserId = handle?.identifier ?: -1,
+            // Serial number is the public stable id for a profile handle;
+            // UserHandle.getIdentifier() is a hidden API.
+            profileUserId = handle?.let {
+                try { userManager.getSerialNumberForUser(it).toInt() } catch (e: Exception) { -1 }
+            } ?: -1,
             isProfileOwnerHere = isProfileOwnerHere(),
             provisioningAllowed = provisioningAllowed,
             profileQuiet = quiet
