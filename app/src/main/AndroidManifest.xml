@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Listing every installed app so the user can pick one to clone.
+         This is shown to the user in the Privacy screen. Note: Google Play
+         restricts QUERY_ALL_PACKAGES to apps whose core purpose needs it;
+         a cloner qualifies in principle, but Play review may ask for a
+         declaration. Sideloaded/GitHub builds are unaffected. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Only so the Storage Manager can read real app sizes via
+         StorageStatsManager. The user must still grant Usage Access in
+         Android Settings; CloneHub links there and works without it. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Asking Android to exempt CloneHub from battery optimisation is done
+         via a settings screen; no permission is taken silently. -->
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".CloneHubApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CloneHub">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Receives cross-profile "enable/hide this package in the work
+             profile" requests. The profile-owner copy of CloneHub adds a
+             cross-profile intent filter for these actions, so an intent
+             sent from the personal profile can resolve to the badged
+             (work profile) copy, which is the only copy allowed to call
+             DevicePolicyManager install/enable APIs for that profile. -->
+        <activity
+            android:name=".engine.EnablePackageActivity"
+            android:exported="true"
+            android:label="CloneHub"
+            android:theme="@style/Theme.CloneHub">
+            <intent-filter>
+                <action android:name="com.clonehub.action.ENABLE_PACKAGE" />
+                <action android:name="com.clonehub.action.HIDE_PACKAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Profile-owner receiver. Android installs this same APK into the
+             managed (work) profile during provisioning and makes it the
+             profile owner there. -->
+        <receiver
+            android:name=".admin.CloneHubDeviceAdminReceiver"
+            android:description="@string/device_admin_description"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
