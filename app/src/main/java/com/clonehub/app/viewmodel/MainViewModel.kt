@@ -198,6 +198,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun provisioningIntent() = app.workProfile.provisioningIntent()
 
+    /** Fresh (not cached) work-profile state for the provisioning gate. */
+    fun freshWorkState() = app.workProfile.state()
+
     // --- settings passthroughs ---
     fun setOnboardingDone() = viewModelScope.launch { app.preferences.setOnboardingDone(true) }
     fun setDarkTheme(dark: Boolean) = viewModelScope.launch { app.preferences.setDarkTheme(dark) }
