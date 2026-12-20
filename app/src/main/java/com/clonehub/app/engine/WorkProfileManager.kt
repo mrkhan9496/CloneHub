@@ -83,6 +83,45 @@ class WorkProfileManager(private val context: Context) {
                 false
             }
         } ?: false
+        val ownerHere = isProfileOwnerHere()
+        // Is CloneHub itself inside the other profile? If yes that profile
+        // is ours (created by CloneHub provisioning). If a profile exists
+        // but CloneHub is not in it, it belongs to someone else and
+        // Android will refuse a second managed profile.
+        val cloneHubInProfile = handle?.let {
+            try {
+                launcherApps.getActivityList(context.packageName, it).isNotEmpty()
+            } catch (e: Exception) { false }
+        } ?: false
+        val foreign = handle != null && !ownerHere && !cloneHubInProfile
+        val restricted = try {
+            userManager.hasUserRestriction(UserManager.DISALLOW_ADD_MANAGED_PROFILE) ||
+                userManager.hasUserRestriction(UserManager.DISALLOW_ADD_USER)
+        } catch (e: Exception) { false }
+        val diagnostic = when {
+            ownerHere || cloneHubInProfile ->
+                "Work profile tayyar hai. Badge wala CloneHub maujood hai, ab Create clone dabao."
+            foreign ->
+                "Phone mein pehle se ek Work profile hai jo CloneHub ka nahi hai. " +
+                "Android sirf EK work profile banane deta hai, is liye naya setup " +
+                "\u201CCan't set up device / Contact your IT admin\u201D keh kar ruk jata hai. " +
+                "Settings > Accounts (ya Passwords & accounts) mein Work wala hissa check karo. " +
+                "Purana work profile remove karne se us profile ki apps aur data delete ho jayega, " +
+                "is liye baghair confirm kiye remove mat karo."
+            restricted ->
+                "Android par naya work profile banane par pabandi (restriction) lagi hai. " +
+                "Ye aksar pehle se maujood work profile / device management ki wajah se hota hai. " +
+                "Settings > Accounts mein Work profile check karo, aur phone ka model + Android version bhejo."
+            !provisioningAllowed ->
+                "Android is waqt naya work profile banane ki ijazat nahi de raha " +
+                "(isProvisioningAllowed = false). Aam wajah: pehle se work profile maujood hai, " +
+                "device kisi management mein hai, ya manufacturer ne provisioning band ki hai. " +
+                "Settings > Accounts (ya Passwords & accounts) mein Work wala hissa check karo. " +
+                "Agar wahan Work profile hai to uska screenshot bhejo; remove karne se uska data " +
+                "delete ho jayega, baghair confirm kiye remove mat karo."
+            else ->
+                "Work profile ban sakta hai. Create work profile dabao aur Android ki screens follow karo."
+        }
         return WorkProfileState(
             profileExists = handle != null || isProfileOwnerHere(),
             // Serial number is the public stable id for a profile handle;
@@ -90,9 +129,13 @@ class WorkProfileManager(private val context: Context) {
             profileUserId = handle?.let {
                 try { userManager.getSerialNumberForUser(it).toInt() } catch (e: Exception) { -1 }
             } ?: -1,
-            isProfileOwnerHere = isProfileOwnerHere(),
+            isProfileOwnerHere = ownerHere,
             provisioningAllowed = provisioningAllowed,
-            profileQuiet = quiet
+            profileQuiet = quiet,
+            cloneHubInWorkProfile = cloneHubInProfile,
+            foreignProfile = foreign,
+            addProfileRestricted = restricted,
+            diagnostic = diagnostic
         )
     }
 
@@ -112,6 +155,15 @@ class WorkProfileManager(private val context: Context) {
                 DevicePolicyManager.EXTRA_PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED,
                 true
             )
+            // Package name as well as component: some OEM provisioning
+            // flows look the DPC up by package. Both name this same app.
+            putExtra(
+                DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME,
+                context.packageName
+            )
+            // Modern devices use file-based encryption; do not let the
+            // legacy device-encryption step block provisioning.
+            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true)
         }
 
     /** Package names that have a launcher entry inside the work profile. */
