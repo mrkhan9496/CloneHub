@@ -2,9 +2,7 @@ package com.clonehub.app
 
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
@@ -95,18 +93,20 @@ private fun CloneHubRoot(vm: MainViewModel = viewModel()) {
         }
     }
 
-    val provisioningLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        vm.refresh()
-        vm.showMessage(
-            "If Android created the work profile, a badged CloneHub icon now exists. " +
-                "Pick an app and tap Create clone; choose the badged CloneHub if asked."
-        )
-    }
+    // Do NOT use rememberLauncherForActivityResult here. MainActivity is a
+    // FragmentActivity (for BiometricPrompt), and FragmentActivity rejects
+    // the ActivityResultRegistry-generated requestCode with
+    // "Can only use lower 16 bits for requestCode" on real devices
+    // (reported 2026-12-20). Provisioning needs no result: plain
+    // startActivity starts Android's setup flow, and the ON_RESUME
+    // observer above re-checks the real profile state on return.
     val startProvisioning: () -> Unit = {
         try {
-            provisioningLauncher.launch(vm.provisioningIntent())
+            context.startActivity(vm.provisioningIntent())
+            vm.showMessage(
+                "If Android created the work profile, a badged CloneHub icon now exists. " +
+                    "Pick an app and tap Create clone; choose the badged CloneHub if asked."
+            )
         } catch (e: Exception) {
             vm.showMessage("Android would not start work-profile setup on this device: ${e.message}")
         }
