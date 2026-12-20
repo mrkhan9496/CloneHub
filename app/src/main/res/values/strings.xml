@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CloneHub</string>
+    <string name="device_admin_description">CloneHub uses a managed work profile to keep cloned apps and their accounts separate from your personal apps.</string>
+</resources>
