@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the whole UI; this theme only sets the window
+         background before the first frame so there is no white flash. -->
+    <style name="Theme.CloneHub" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0E1113</item>
+        <item name="android:statusBarColor">#0E1113</item>
+        <item name="android:navigationBarColor">#0E1113</item>
+    </style>
+</resources>
