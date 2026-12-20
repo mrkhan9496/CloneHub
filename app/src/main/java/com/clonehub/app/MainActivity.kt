@@ -109,7 +109,8 @@ private fun CloneHubRoot(vm: MainViewModel = viewModel()) {
         when {
             fresh.isProfileOwnerHere || fresh.cloneHubInWorkProfile ->
                 vm.showMessage(fresh.diagnostic)
-            fresh.foreignProfile || fresh.addProfileRestricted || !fresh.provisioningAllowed ->
+            !fresh.supportsManagedUsers || !fresh.provisioningHandlerFound ||
+                fresh.foreignProfile || fresh.addProfileRestricted || !fresh.provisioningAllowed ->
                 vm.showMessage(fresh.diagnostic)
             else -> try {
             context.startActivity(vm.provisioningIntent())
