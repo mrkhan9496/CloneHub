@@ -101,15 +101,27 @@ private fun CloneHubRoot(vm: MainViewModel = viewModel()) {
     // startActivity starts Android's setup flow, and the ON_RESUME
     // observer above re-checks the real profile state on return.
     val startProvisioning: () -> Unit = {
-        try {
+        // Pre-check BEFORE opening Android setup. Blindly launching when
+        // provisioning is not allowed (or a foreign work profile already
+        // exists) only produces Android's generic "Can't set up device /
+        // Contact your IT admin for help" dialog (reported 2026-12-20).
+        val fresh = vm.freshWorkState()
+        when {
+            fresh.isProfileOwnerHere || fresh.cloneHubInWorkProfile ->
+                vm.showMessage(fresh.diagnostic)
+            fresh.foreignProfile || fresh.addProfileRestricted || !fresh.provisioningAllowed ->
+                vm.showMessage(fresh.diagnostic)
+            else -> try {
             context.startActivity(vm.provisioningIntent())
             vm.showMessage(
                 "If Android created the work profile, a badged CloneHub icon now exists. " +
                     "Pick an app and tap Create clone; choose the badged CloneHub if asked."
             )
-        } catch (e: Exception) {
-            vm.showMessage("Android would not start work-profile setup on this device: ${e.message}")
+            } catch (e: Exception) {
+                vm.showMessage("Android would not start work-profile setup on this device: ${e.message}")
+            }
         }
+        vm.refresh()
     }
 
     CloneHubTheme(darkTheme = settings.darkTheme) {
