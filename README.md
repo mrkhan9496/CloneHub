@@ -101,6 +101,8 @@ Coroutines/Flow. minSdk 26, targetSdk/compileSdk 34, JDK 17.
 
 ## Build
 
+Verified build: GitHub Actions run 50613608423 succeeded on 2026-12-20 (unit tests + debug APK, 17,755,670 bytes): https://github.com/mrkhan9496/CloneHub/actions/runs/50613608423
+
 ### Option A — GitHub Actions (no computer setup needed)
 
 1. Push this folder to a GitHub repository.
