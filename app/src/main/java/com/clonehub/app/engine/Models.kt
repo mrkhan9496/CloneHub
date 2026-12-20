@@ -45,5 +45,8 @@ data class WorkProfileState(
     /** DISALLOW_ADD_MANAGED_PROFILE / DISALLOW_ADD_USER restriction set. */
     val addProfileRestricted: Boolean = false,
     /** Plain Roman Urdu/English explanation + next step for the user. */
-    val diagnostic: String = ""
+    val diagnostic: String = "",
+    val diagnosticReport: String = "",
+    val supportsManagedUsers: Boolean = true,
+    val provisioningHandlerFound: Boolean = true
 )
