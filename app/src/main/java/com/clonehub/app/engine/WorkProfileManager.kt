@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.LauncherApps
 import android.os.Build
 import android.os.Process
@@ -98,9 +99,15 @@ class WorkProfileManager(private val context: Context) {
             userManager.hasUserRestriction(UserManager.DISALLOW_ADD_MANAGED_PROFILE) ||
                 userManager.hasUserRestriction(UserManager.DISALLOW_ADD_USER)
         } catch (e: Exception) { false }
+        val supportsManagedUsers = try {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)
+        } catch (e: Exception) { false }
         val diagnostic = when {
             ownerHere || cloneHubInProfile ->
                 "Work profile tayyar hai. Badge wala CloneHub maujood hai, ab Create clone dabao."
+            !supportsManagedUsers ->
+                "Ye phone Android Work Profile support nahi karta (FEATURE_MANAGED_USERS = false). " +
+                "Is phone par CloneHub work-profile clone nahi bana sakta. Manufacturer ke Dual Apps / App Twin feature check karo."
             foreign ->
                 "Phone mein pehle se ek Work profile hai jo CloneHub ka nahi hai. " +
                 "Android sirf EK work profile banane deta hai, is liye naya setup " +
@@ -122,6 +129,31 @@ class WorkProfileManager(private val context: Context) {
             else ->
                 "Work profile ban sakta hai. Create work profile dabao aur Android ki screens follow karo."
         }
+        val handlerFound = try {
+            provisioningIntent().resolveActivity(context.packageManager) != null
+        } catch (e: Exception) { false }
+        val profiles = try { launcherApps.profiles } catch (e: Exception) { userManager.userProfiles }
+        val restrictions = try {
+            userManager.userRestrictions.keySet().sorted().joinToString(",").ifBlank { "none" }
+        } catch (e: Exception) { "unknown" }
+        val adminActive = try { dpm.isAdminActive(adminComponent) } catch (e: Exception) { false }
+        val report = buildString {
+            appendLine("CloneHub Diagnostic v1.0.3")
+            appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("Managed users feature: $supportsManagedUsers")
+            appendLine("Provisioning allowed: $provisioningAllowed")
+            appendLine("Provisioning handler found: $handlerFound")
+            appendLine("Profiles count: ${profiles.size}")
+            appendLine("Other profile present: ${handle != null}")
+            appendLine("CloneHub in other profile: $cloneHubInProfile")
+            appendLine("Foreign profile: $foreign")
+            appendLine("CloneHub profile owner here: $ownerHere")
+            appendLine("CloneHub admin active here: $adminActive")
+            appendLine("Add-profile restricted: $restricted")
+            appendLine("Restrictions: $restrictions")
+            appendLine("Profile paused: $quiet")
+        }.trim()
         return WorkProfileState(
             profileExists = handle != null || isProfileOwnerHere(),
             // Serial number is the public stable id for a profile handle;
@@ -135,7 +167,10 @@ class WorkProfileManager(private val context: Context) {
             cloneHubInWorkProfile = cloneHubInProfile,
             foreignProfile = foreign,
             addProfileRestricted = restricted,
-            diagnostic = diagnostic
+            diagnostic = diagnostic,
+            diagnosticReport = report,
+            supportsManagedUsers = supportsManagedUsers,
+            provisioningHandlerFound = handlerFound
         )
     }
 
@@ -145,25 +180,23 @@ class WorkProfileManager(private val context: Context) {
      */
     fun provisioningIntent(): Intent =
         Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {
+            // Official Android DPC guide: component extra is the flattened
+            // String form. Passing a ComponentName parcelable plus the
+            // deprecated package-name extra worked on some AOSP builds but
+            // OEM ManagedProvisioning parsers (Samsung/Xiaomi etc.) can
+            // reject it with the generic "Can't set up device" dialog.
             putExtra(
                 DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME,
-                adminComponent
+                adminComponent.flattenToString()
             )
-            // Keep system apps available in the new profile so common apps
-            // (Gmail, Chrome, Play Store) are already there to enable.
             putExtra(
                 DevicePolicyManager.EXTRA_PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED,
                 true
             )
-            // Package name as well as component: some OEM provisioning
-            // flows look the DPC up by package. Both name this same app.
-            putExtra(
-                DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME,
-                context.packageName
-            )
-            // Modern devices use file-based encryption; do not let the
-            // legacy device-encryption step block provisioning.
-            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true)
+            // Deliberately NO deprecated
+            // EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME (only for use
+            // when component extra is absent) and NO SKIP_ENCRYPTION:
+            // minimal official intent, fewest OEM parser surprises.
         }
 
     /** Package names that have a launcher entry inside the work profile. */
