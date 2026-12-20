@@ -34,5 +34,16 @@ data class WorkProfileState(
     /** Android says managed-profile provisioning may be started. */
     val provisioningAllowed: Boolean,
     /** The work profile is paused ("quiet mode") and its apps cannot run. */
-    val profileQuiet: Boolean
+    val profileQuiet: Boolean,
+    /** CloneHub itself is present inside the other profile (so it is ours). */
+    val cloneHubInWorkProfile: Boolean = false,
+    /** A profile exists but CloneHub is not in it: owned by someone else
+     *  (employer / another cloner). Android allows only ONE managed
+     *  profile, so provisioning a second one fails with the generic
+     *  "Can't set up device / Contact your IT admin" dialog. */
+    val foreignProfile: Boolean = false,
+    /** DISALLOW_ADD_MANAGED_PROFILE / DISALLOW_ADD_USER restriction set. */
+    val addProfileRestricted: Boolean = false,
+    /** Plain Roman Urdu/English explanation + next step for the user. */
+    val diagnostic: String = ""
 )
