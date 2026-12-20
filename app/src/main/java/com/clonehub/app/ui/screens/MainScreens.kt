@@ -41,6 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import com.clonehub.app.data.CloneRecord
 import com.clonehub.app.engine.CompatibilityStatus
 import com.clonehub.app.engine.InstalledApp
@@ -125,6 +130,21 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
+                        state.workState?.diagnosticReport?.takeIf { it.isNotBlank() }?.let { report ->
+                            Text(
+                                report,
+                                fontSize = 16.sp,
+                                lineHeight = 22.sp,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                            val ctx = LocalContext.current
+                            OutlinedButton(onClick = {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("CloneHub diagnostic", report))
+                                vm.showMessage("Diagnostic copy ho gaya. Screenshot bhi bhej sakte ho.")
+                            }) { Text("Copy diagnostic report") }
+                            Spacer(Modifier.height(8.dp))
+                        }
                         Button(onClick = onSetupProfile) {
                             Text(
                                 if (state.workState?.provisioningAllowed == true &&
