@@ -1,12 +1,11 @@
 package com.clonehub.app.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,10 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import com.clonehub.app.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 
 enum class SettingsPage { HOME, NOTIFICATIONS, PRIVACY, STORAGE, PERFORMANCE, GENERAL, ABOUT }
+
+/** Must stay < 65536: FragmentActivity only allows the lower 16 bits. */
+private const val REQUEST_POST_NOTIFICATIONS = 1002
 
 @Composable
 fun SettingsScreen(
@@ -129,13 +132,21 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
 fun NotificationsSettings(vm: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val settings by vm.settings.collectAsState()
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        vm.showMessage(
-            if (granted) "Notification permission granted for CloneHub."
-            else "Notification permission was not granted. Clone apps manage their own notifications."
-        )
+    // Explicit low requestCode (< 65536). Do NOT use
+    // rememberLauncherForActivityResult: MainActivity is a FragmentActivity,
+    // which rejects the ActivityResultRegistry-generated requestCode with
+    // "Can only use lower 16 bits for requestCode" on real devices.
+    val requestNotificationPermission: () -> Unit = {
+        val activity = context as? Activity
+        if (activity == null) {
+            vm.showMessage("Could not request notification permission from this screen.")
+        } else {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_POST_NOTIFICATIONS
+            )
+        }
     }
 
     PageScaffold("Notifications", onBack) {
@@ -147,7 +158,7 @@ fun NotificationsSettings(vm: MainViewModel, onBack: () -> Unit) {
         SectionTitle("CloneHub notifications")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Button(
-                onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                onClick = requestNotificationPermission,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Allow CloneHub notifications") }
             Spacer(Modifier.height(8.dp))
