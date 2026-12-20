@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two overlapping rounded squares = original + clone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M30,22 h34 a8,8 0 0 1 8,8 v34 a8,8 0 0 1 -8,8 h-34 a8,8 0 0 1 -8,-8 v-34 a8,8 0 0 1 8,-8 z" />
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M46,38 h34 a8,8 0 0 1 8,8 v34 a8,8 0 0 1 -8,8 h-34 a8,8 0 0 1 -8,-8 v-34 a8,8 0 0 1 8,-8 z" />
+    <path
+        android:fillColor="#0E1113"
+        android:pathData="M54,52 h18 a6,6 0 0 1 6,6 v18 a6,6 0 0 1 -6,6 h-18 a6,6 0 0 1 -6,-6 v-18 a6,6 0 0 1 6,-6 z" />
+</vector>
