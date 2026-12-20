@@ -110,7 +110,7 @@ fun DashboardScreen(
                 )
             }
 
-            if (state.workState?.profileExists != true) {
+            if (state.workState?.profileExists != true || state.workState?.foreignProfile == true) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     shape = RoundedCornerShape(20.dp),
@@ -119,12 +119,19 @@ fun DashboardScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Set up the work profile first", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Clones live in Android's managed work profile, with separate storage and logins. " +
-                                "Android will ask you to confirm. A badged CloneHub icon will appear — that is normal.",
+                            state.workState?.diagnostic?.takeIf { it.isNotBlank() }
+                                ?: ("Clones live in Android's managed work profile, with separate storage and logins. " +
+                                "Android will ask you to confirm. A badged CloneHub icon will appear — that is normal."),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
-                        Button(onClick = onSetupProfile) { Text("Create work profile") }
+                        Button(onClick = onSetupProfile) {
+                            Text(
+                                if (state.workState?.provisioningAllowed == true &&
+                                    state.workState?.foreignProfile != true
+                                ) "Create work profile" else "Work profile check karo"
+                            )
+                        }
                     }
                 }
             }
@@ -324,14 +331,19 @@ fun AppDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Add to My Clones") }
                 }
-                state.workState?.profileExists != true -> {
+                state.workState?.profileExists != true || state.workState?.foreignProfile == true -> {
                     Button(onClick = onSetupProfile, modifier = Modifier.fillMaxWidth()) {
-                        Text("Step 1 — Create work profile")
+                        Text(
+                            if (state.workState?.provisioningAllowed == true &&
+                                state.workState?.foreignProfile != true
+                            ) "Step 1 — Create work profile" else "Work profile check karo"
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "After Android finishes, come back here and tap Create clone. " +
-                            "If Android shows a chooser, pick the badged CloneHub.",
+                        state.workState?.diagnostic?.takeIf { it.isNotBlank() }
+                            ?: ("After Android finishes, come back here and tap Create clone. " +
+                            "If Android shows a chooser, pick the badged CloneHub."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
